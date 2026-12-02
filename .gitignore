@@ -1,0 +1,21 @@
+# Python virtual environment & cache
+backend/venv/
+venv/
+__pycache__/
+*.py[cod]
+
+# Secrets & local memory
+backend/.env
+.env
+backend/memory.json
+
+# Local SQLite database files
+backend/gza_users.db
+*.db
+*.sqlite
+*.sqlite3
+
+# Node / Frontend
+node_modules/
+dist/
+.next/

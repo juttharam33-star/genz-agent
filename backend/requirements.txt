@@ -1,0 +1,7 @@
+fastapi
+uvicorn
+google-genai
+python-dotenv
+httpx
+pyjwt
+pwdlib[argon2]
