@@ -65,12 +65,15 @@ app = FastAPI(title=f"{AGENT_NAME} API", version="3.0.0")
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=False,
+    allow_origins=[
+        "https://genz-agent-two.vercel.app",
+        "https://genz-agent-h8frps8ec-haramchronicles.vercel.app",
+        "http://localhost:5173",
+    ],
+    allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
-
 
 @app.on_event("startup")
 def on_startup():
