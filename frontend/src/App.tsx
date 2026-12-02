@@ -381,7 +381,7 @@ function AuthScreen({
   };
 
   return (
-    <div className="min-h-screen bg-[#09090b] text-zinc-100 flex items-center justify-center px-4 py-10 selection:bg-rose-900/60 selection:text-rose-100">
+    <div className="min-h-[100dvh] bg-[#09090b] text-zinc-100 flex items-center justify-center px-4 py-10 selection:bg-rose-900/60 selection:text-rose-100">
       <div className="pointer-events-none fixed inset-0 overflow-hidden">
         <div className="absolute -top-32 left-1/2 -translate-x-1/2 h-72 w-[38rem] rounded-full bg-rose-950/25 blur-3xl" />
       </div>
@@ -575,7 +575,9 @@ function AuthenticatedWorkspace({
   const [activeSessionId, setActiveSessionId] = useState<string>(
     initialRef.current.activeId
   );
-  const [sidebarOpen, setSidebarOpen] = useState<boolean>(true);
+  const [sidebarOpen, setSidebarOpen] = useState<boolean>(() =>
+    typeof window !== "undefined" ? window.innerWidth >= 768 : true
+  );
 
   const [input, setInput] = useState("");
   const [attachments, setAttachments] = useState<AttachmentItem[]>([]);
@@ -615,6 +617,12 @@ function AuthenticatedWorkspace({
     return b.updatedAt - a.updatedAt;
   });
 
+  const closeSidebarOnMobile = () => {
+    if (typeof window !== "undefined" && window.innerWidth < 768) {
+      setSidebarOpen(false);
+    }
+  };
+
   const handleNewChat = () => {
     if (loading) return;
     setErrorMsg(null);
@@ -623,6 +631,7 @@ function AuthenticatedWorkspace({
     setActiveSessionId(created.id);
     setInput("");
     setAttachments([]);
+    closeSidebarOnMobile();
     textareaRef.current?.focus();
   };
 
@@ -630,6 +639,7 @@ function AuthenticatedWorkspace({
     if (loading) return;
     setErrorMsg(null);
     setActiveSessionId(id);
+    closeSidebarOnMobile();
   };
 
   const handleTogglePin = (e: React.MouseEvent, id: string) => {
@@ -881,7 +891,7 @@ function AuthenticatedWorkspace({
           processFiles(e.dataTransfer.files);
         }
       }}
-      className="relative flex h-screen overflow-hidden bg-[#09090b] text-zinc-100 selection:bg-rose-900/60 selection:text-rose-100"
+      className="relative flex h-[100dvh] w-full overflow-hidden bg-[#09090b] text-zinc-100 selection:bg-rose-900/60 selection:text-rose-100"
     >
       <div className="pointer-events-none fixed inset-0 overflow-hidden">
         <div className="absolute -top-32 left-1/2 -translate-x-1/2 h-72 w-[38rem] rounded-full bg-rose-950/25 blur-3xl" />
@@ -900,179 +910,180 @@ function AuthenticatedWorkspace({
       )}
 
       {sidebarOpen && (
-        <aside className="relative z-20 flex w-72 shrink-0 flex-col border-r border-zinc-800/80 bg-[#0b0b0e]">
-          <div className="flex items-center justify-between border-b border-zinc-800/80 px-3.5 py-3">
-            <span className="text-xs font-semibold uppercase tracking-wider text-zinc-400">
-              Chats
-            </span>
+        <div
+          onClick={() => setSidebarOpen(false)}
+          aria-hidden="true"
+          className="fixed inset-0 z-30 bg-black/65 backdrop-blur-[1px] md:hidden"
+        />
+      )}
+
+      <aside
+        className={`fixed inset-y-0 left-0 z-40 flex w-72 max-w-[82vw] shrink-0 flex-col border-r border-zinc-800/80 bg-[#0b0b0e] transition-transform duration-200 ease-out md:static md:translate-x-0 ${
+          sidebarOpen ? "translate-x-0" : "-translate-x-full md:hidden"
+        }`}
+      >
+        <div className="flex items-center justify-between gap-2 border-b border-zinc-800/80 px-3.5 py-3">
+          <span className="text-xs font-semibold uppercase tracking-wider text-zinc-400">
+            Chats
+          </span>
+          <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={handleNewChat}
               disabled={loading}
-              className="inline-flex items-center gap-1 rounded-xl border border-rose-800/50 bg-rose-950/50 px-2.5 py-1.5 text-xs font-medium text-rose-200 hover:bg-rose-900/60 disabled:opacity-40 transition cursor-pointer"
+              className="inline-flex min-h-[36px] items-center gap-1 rounded-xl border border-rose-800/50 bg-rose-950/50 px-2.5 py-1.5 text-xs font-medium text-rose-200 hover:bg-rose-900/60 disabled:opacity-40 transition cursor-pointer"
             >
               <Plus className="h-3.5 w-3.5" />
               New Chat
             </button>
-          </div>
-
-          <div className="flex-1 overflow-y-auto p-2 space-y-1">
-            {sortedSessions.map((session) => {
-              const isActive = session.id === activeSession?.id;
-              return (
-                <div
-                  key={session.id}
-                  onClick={() => handleSelectSession(session.id)}
-                  role="button"
-                  tabIndex={0}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" || e.key === " ") {
-                      e.preventDefault();
-                      handleSelectSession(session.id);
-                    }
-                  }}
-                  className={`group flex items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-xs transition cursor-pointer ${
-                    isActive
-                      ? "bg-rose-950/45 border border-rose-800/50 text-white"
-                      : "border border-transparent text-zinc-300 hover:bg-zinc-900/80"
-                  }`}
-                >
-                  <div className="flex min-w-0 items-center gap-2">
-                    {session.pinned ? (
-                      <Pin className="h-3.5 w-3.5 shrink-0 text-rose-400 fill-rose-400/20" />
-                    ) : (
-                      <MessageSquare className="h-3.5 w-3.5 shrink-0 text-zinc-500" />
-                    )}
-                    <span className="truncate font-medium">{session.title}</span>
-                  </div>
-
-                  <div className="flex shrink-0 items-center gap-1">
-                    <button
-                      type="button"
-                      onClick={(e) => handleTogglePin(e, session.id)}
-                      title={session.pinned ? "Unpin chat" : "Pin chat"}
-                      aria-label={session.pinned ? "Unpin chat" : "Pin chat"}
-                      className={`rounded-md p-1 transition cursor-pointer ${
-                        session.pinned
-                          ? "text-rose-400 hover:bg-rose-950"
-                          : "text-zinc-500 opacity-70 group-hover:opacity-100 hover:bg-zinc-800 hover:text-zinc-200"
-                      }`}
-                    >
-                      <Pin className="h-3 w-3" />
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={(e) => handleDeleteSession(e, session.id)}
-                      title="Delete chat"
-                      aria-label="Delete chat"
-                      className="rounded-md p-1 text-zinc-500 opacity-70 group-hover:opacity-100 hover:bg-zinc-800 hover:text-rose-300 transition cursor-pointer"
-                    >
-                      <Trash2 className="h-3 w-3" />
-                    </button>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-
-          <div className="border-t border-zinc-800/80 p-3 flex items-center justify-between gap-2 bg-[#09090c]">
-            <div className="min-w-0">
-              <div className="truncate text-xs font-medium text-white">
-                {user.name}
-              </div>
-              <div className="truncate text-[11px] text-zinc-500">
-                {user.email}
-              </div>
-            </div>
             <button
               type="button"
-              onClick={onLogout}
-              title="Log out"
-              aria-label="Log out"
-              className="inline-flex items-center gap-1 rounded-lg border border-zinc-800 bg-zinc-900 px-2.5 py-1.5 text-xs text-zinc-300 hover:border-rose-800/60 hover:text-white transition cursor-pointer"
+              onClick={() => setSidebarOpen(false)}
+              title="Close sidebar"
+              aria-label="Close sidebar"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-zinc-800 bg-zinc-900/80 text-zinc-300 hover:bg-zinc-800 hover:text-white transition cursor-pointer"
             >
-              <LogOut className="h-3.5 w-3.5" />
-              <span>Out</span>
+              <X className="h-4 w-4" />
             </button>
           </div>
-        </aside>
-      )}
+        </div>
+
+        <div className="flex-1 overflow-y-auto p-2 space-y-1">
+          {sortedSessions.map((session) => {
+            const isActive = session.id === activeSession?.id;
+            return (
+              <div
+                key={session.id}
+                onClick={() => handleSelectSession(session.id)}
+                role="button"
+                tabIndex={0}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    handleSelectSession(session.id);
+                  }
+                }}
+                className={`group flex items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-xs transition cursor-pointer ${
+                  isActive
+                    ? "bg-rose-950/45 border border-rose-800/50 text-white"
+                    : "border border-transparent text-zinc-300 hover:bg-zinc-900/80"
+                }`}
+              >
+                <div className="flex min-w-0 items-center gap-2">
+                  {session.pinned ? (
+                    <Pin className="h-3.5 w-3.5 shrink-0 text-rose-400 fill-rose-400/20" />
+                  ) : (
+                    <MessageSquare className="h-3.5 w-3.5 shrink-0 text-zinc-500" />
+                  )}
+                  <span className="truncate font-medium">{session.title}</span>
+                </div>
+
+                <div className="flex shrink-0 items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={(e) => handleTogglePin(e, session.id)}
+                    title={session.pinned ? "Unpin chat" : "Pin chat"}
+                    aria-label={session.pinned ? "Unpin chat" : "Pin chat"}
+                    className={`rounded-md p-1.5 transition cursor-pointer ${
+                      session.pinned
+                        ? "text-rose-400 hover:bg-rose-950"
+                        : "text-zinc-500 opacity-70 group-hover:opacity-100 hover:bg-zinc-800 hover:text-zinc-200"
+                    }`}
+                  >
+                    <Pin className="h-3 w-3" />
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={(e) => handleDeleteSession(e, session.id)}
+                    title="Delete chat"
+                    aria-label="Delete chat"
+                    className="rounded-md p-1.5 text-zinc-500 opacity-70 group-hover:opacity-100 hover:bg-zinc-800 hover:text-rose-300 transition cursor-pointer"
+                  >
+                    <Trash2 className="h-3 w-3" />
+                  </button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        <div className="border-t border-zinc-800/80 p-3 flex items-center justify-between gap-2 bg-[#09090c]">
+          <div className="min-w-0">
+            <div className="truncate text-xs font-medium text-white">
+              {user.name}
+            </div>
+            <div className="truncate text-[11px] text-zinc-500">
+              {user.email}
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={onLogout}
+            title="Log out"
+            aria-label="Log out"
+            className="inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-lg border border-zinc-800 bg-zinc-900 px-2.5 py-1.5 text-xs text-zinc-300 hover:border-rose-800/60 hover:text-white transition cursor-pointer"
+          >
+            <LogOut className="h-3.5 w-3.5" />
+            <span>Out</span>
+          </button>
+        </div>
+      </aside>
 
       <div className="relative z-10 flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-20 border-b border-zinc-800/80 bg-[#0c0c0f]/85 backdrop-blur-md px-4 py-3">
+        <header className="sticky top-0 z-20 border-b border-zinc-800/80 bg-[#0c0c0f]/85 backdrop-blur-md px-3 sm:px-4 py-3">
           <div className="mx-auto flex max-w-3xl items-center justify-between gap-2">
-            <div className="flex min-w-0 items-center gap-3">
+            <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
               <button
                 type="button"
                 onClick={() => setSidebarOpen((prev) => !prev)}
                 title={sidebarOpen ? "Hide sidebar" : "Show chats sidebar"}
                 aria-label="Toggle chats sidebar"
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-zinc-800 bg-zinc-900/80 text-zinc-300 hover:border-rose-800/60 hover:text-white transition cursor-pointer"
+                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-zinc-800 bg-zinc-900/80 text-zinc-300 hover:bg-zinc-800 hover:text-white transition cursor-pointer"
               >
                 <PanelLeft className="h-4 w-4" />
               </button>
-
               <GzaLogo className="h-9 w-9" />
-
               <div className="min-w-0">
                 <h1 className="truncate text-sm font-semibold tracking-tight text-white">
                   GZA (Gen-z Agent)
                 </h1>
-                <p className="truncate text-[11px] text-zinc-400">
-                  {activeSession?.title || "New Chat"} • Vision • Code Audit • Site Aura
+                <p className="truncate text-xs text-zinc-400">
+                  Hi • Vision • Code Audit • Site Aura
                 </p>
               </div>
             </div>
 
-            <div className="flex shrink-0 items-center gap-2">
-              <button
-                type="button"
-                onClick={handleNewChat}
-                disabled={loading}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-rose-800/50 bg-rose-950/40 px-3 py-1.5 text-xs text-rose-200 hover:bg-rose-900/50 disabled:opacity-35 disabled:pointer-events-none transition cursor-pointer sm:hidden"
-              >
-                <Plus className="h-3.5 w-3.5" />
-                New
-              </button>
-
-              <button
-                type="button"
-                onClick={handleClearCurrentChat}
-                disabled={loading || messages.length === 0}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-800 bg-zinc-900/80 px-3 py-1.5 text-xs text-zinc-300 hover:border-rose-800/60 hover:text-white disabled:opacity-35 disabled:pointer-events-none transition cursor-pointer"
-              >
-                <Trash2 className="h-3.5 w-3.5" />
-                Clear
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={handleClearCurrentChat}
+              disabled={loading || messages.length === 0}
+              className="inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-xl border border-zinc-800 bg-zinc-900/80 px-2.5 sm:px-3 py-1.5 text-xs font-medium text-zinc-300 hover:border-rose-800/60 hover:bg-rose-950/30 hover:text-white disabled:opacity-40 disabled:pointer-events-none transition cursor-pointer"
+              title="Clear current chat"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+              <span>Clear</span>
+            </button>
           </div>
         </header>
 
-        {errorMsg && (
-          <div className="mx-auto mt-3 w-full max-w-3xl px-4">
-            <div className="flex items-start gap-2.5 rounded-xl border border-rose-500/35 bg-rose-950/50 px-3.5 py-2.5 text-xs text-rose-200">
-              <AlertTriangle className="h-4 w-4 shrink-0 text-rose-400 mt-0.5" />
-              <span>{errorMsg}</span>
-            </div>
-          </div>
-        )}
-
-        <main className="flex-1 overflow-y-auto px-4 py-6">
-          <div className="mx-auto max-w-3xl space-y-5">
+        <main className="flex-1 overflow-y-auto px-3 sm:px-4 py-6">
+          <div className="mx-auto flex max-w-3xl flex-col space-y-5">
             {messages.length === 0 && (
-              <div className="mt-8 space-y-6">
-                <div className="rounded-2xl border border-zinc-800/80 bg-[#111115]/90 p-7 text-center shadow-xl">
-                  <GzaLogo className="mx-auto mb-3 h-11 w-11 rounded-2xl" />
+              <div className="my-auto rounded-2xl border border-zinc-800/80 bg-[#111116]/90 p-5 sm:p-6 shadow-xl">
+                <div className="mb-3 flex items-center gap-2.5">
+                  <GzaLogo className="h-8 w-8" />
                   <h2 className="text-base font-semibold text-white">
-                    What are we building or roasting today?
+                    Hey {user.name.split(" ")[0]} — GZA is live
                   </h2>
-                  <p className="mx-auto mt-1.5 max-w-md text-xs leading-relaxed text-zinc-400">
-                    Drop a URL to check its aura, paste or upload screenshots and code files, or save notes to memory.
-                  </p>
                 </div>
+                <p className="text-sm leading-relaxed text-zinc-400">
+                  Ask questions, drop screenshots or code snippets, check website
+                  aura, or save notes. Pick a starter prompt below or type your
+                  own message.
+                </p>
 
-                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+                <div className="mt-5 grid gap-2.5 sm:grid-cols-3">
                   {QUICK_PROMPTS.map((item) => {
                     const Icon = item.icon;
                     return (
@@ -1080,15 +1091,15 @@ function AuthenticatedWorkspace({
                         key={item.label}
                         type="button"
                         onClick={() => handleSend(item.prompt)}
-                        className="group rounded-xl border border-zinc-800/80 bg-[#111115] p-3.5 text-left transition hover:border-rose-800/60 hover:bg-[#16151b] cursor-pointer"
+                        className="flex flex-col items-start rounded-xl border border-zinc-800/90 bg-[#0b0b0f] p-3.5 text-left hover:border-rose-800/60 hover:bg-rose-950/20 transition cursor-pointer"
                       >
-                        <Icon className="mb-2 h-4 w-4 text-rose-400 transition group-hover:scale-110" />
-                        <div className="text-xs font-medium text-zinc-200">
+                        <Icon className="mb-2 h-4 w-4 text-rose-400" />
+                        <span className="text-xs font-semibold text-zinc-200">
                           {item.label}
-                        </div>
-                        <div className="mt-0.5 line-clamp-1 text-[11px] text-zinc-500">
+                        </span>
+                        <span className="mt-1 line-clamp-2 text-[11px] text-zinc-500">
                           {item.prompt}
-                        </div>
+                        </span>
                       </button>
                     );
                   })}
@@ -1096,62 +1107,70 @@ function AuthenticatedWorkspace({
               </div>
             )}
 
-            {messages.map((msg) => {
-              const isUser = msg.role === "user";
+            {messages.map((m) => {
+              const isUser = m.role === "user";
               return (
                 <div
-                  key={msg.id}
-                  className={`flex flex-col ${isUser ? "items-end" : "items-start"}`}
+                  key={m.id}
+                  className={`flex gap-2.5 sm:gap-3 ${
+                    isUser ? "justify-end" : "justify-start"
+                  }`}
                 >
+                  {!isUser && <GzaLogo className="mt-0.5 h-8 w-8" />}
+
                   <div
-                    className={`max-w-[85%] rounded-2xl px-4 py-3 text-sm shadow-md ${
+                    className={`min-w-0 max-w-[88%] sm:max-w-[82%] rounded-2xl px-4 py-3 text-sm shadow-sm ${
                       isUser
-                        ? "bg-gradient-to-br from-rose-800 to-rose-950 border border-rose-700/40 text-white rounded-br-sm"
-                        : "bg-[#121217] border border-zinc-800/90 text-zinc-100 rounded-bl-sm"
+                        ? "bg-gradient-to-br from-rose-800/90 to-rose-950/90 border border-rose-700/40 text-white"
+                        : "bg-[#131318] border border-zinc-800/90 text-zinc-100"
                     }`}
                   >
-                    {msg.attachments && msg.attachments.length > 0 && (
+                    {m.attachments && m.attachments.length > 0 && (
                       <div className="mb-2.5 flex flex-wrap gap-2">
-                        {msg.attachments.map((att, i) =>
-                          att.isImage && att.previewUrl ? (
-                            <img
-                              key={i}
-                              src={att.previewUrl}
-                              alt={att.name}
-                              className="max-h-44 rounded-xl border border-white/15 object-cover"
-                            />
-                          ) : (
-                            <span
-                              key={i}
-                              className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-black/30 px-2.5 py-1 text-xs text-zinc-200"
-                            >
-                              {att.isImage ? (
-                                <ImageIcon className="h-3.5 w-3.5 text-rose-300" />
-                              ) : (
-                                <FileCode2 className="h-3.5 w-3.5 text-rose-300" />
-                              )}
+                        {m.attachments.map((att, idx) => (
+                          <div
+                            key={idx}
+                            className="flex items-center gap-2 rounded-lg border border-white/10 bg-black/30 px-2.5 py-1.5 text-xs"
+                          >
+                            {att.isImage && att.previewUrl ? (
+                              <img
+                                src={att.previewUrl}
+                                alt={att.name}
+                                className="h-8 w-8 rounded object-cover"
+                              />
+                            ) : att.isImage ? (
+                              <ImageIcon className="h-3.5 w-3.5 text-rose-300" />
+                            ) : (
+                              <FileCode2 className="h-3.5 w-3.5 text-rose-300" />
+                            )}
+                            <span className="max-w-[160px] truncate">
                               {att.name}
                             </span>
-                          )
-                        )}
+                          </div>
+                        ))}
                       </div>
                     )}
 
                     {isUser ? (
                       <p className="whitespace-pre-wrap break-words leading-relaxed">
-                        {msg.text}
+                        {m.text}
                       </p>
                     ) : (
-                      <FormattedMessage text={msg.text} />
+                      <FormattedMessage text={m.text} />
                     )}
 
                     <div
-                      className={`mt-2 flex items-center gap-2 text-[10px] ${
-                        isUser ? "text-rose-200/75 justify-end" : "text-zinc-500"
+                      className={`mt-1.5 flex items-center gap-2 text-[11px] ${
+                        isUser ? "justify-end text-rose-200/75" : "text-zinc-500"
                       }`}
                     >
-                      <span>{msg.timestamp}</span>
-                      {!isUser && msg.modelUsed && <span>• {msg.modelUsed}</span>}
+                      <span>{m.timestamp}</span>
+                      {!isUser && m.modelUsed && (
+                        <>
+                          <span>•</span>
+                          <span className="truncate">{m.modelUsed}</span>
+                        </>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -1159,22 +1178,23 @@ function AuthenticatedWorkspace({
             })}
 
             {loading && (
-              <div className="flex items-start">
-                <div className="flex items-center gap-2 rounded-2xl rounded-bl-sm border border-zinc-800/90 bg-[#121217] px-4 py-3 text-xs text-zinc-400">
-                  <span className="h-2 w-2 animate-pulse rounded-full bg-rose-500" />
-                  <span>GZA (Gen-z Agent) is thinking...</span>
+              <div className="flex items-start gap-3">
+                <GzaLogo className="mt-0.5 h-8 w-8" />
+                <div className="rounded-2xl border border-zinc-800/90 bg-[#131318] px-4 py-3 text-sm text-zinc-400">
+                  <div className="flex items-center gap-1.5">
+                    <span className="h-2 w-2 animate-bounce rounded-full bg-rose-500 [animation-delay:-0.2s]" />
+                    <span className="h-2 w-2 animate-bounce rounded-full bg-rose-500 [animation-delay:-0.1s]" />
+                    <span className="h-2 w-2 animate-bounce rounded-full bg-rose-500" />
+                    <span className="ml-2 text-xs">Thinking...</span>
+                  </div>
                 </div>
               </div>
             )}
 
-            {!loading && errorMsg && (
-              <div className="flex items-start">
-                <div className="max-w-[85%] rounded-2xl rounded-bl-sm border border-rose-500/35 bg-rose-950/35 px-4 py-3 text-xs text-rose-200">
-                  <div className="font-semibold text-rose-300 mb-0.5">
-                    Reply didn&apos;t land
-                  </div>
-                  <div>{errorMsg}</div>
-                </div>
+            {errorMsg && (
+              <div className="flex items-start gap-2.5 rounded-xl border border-rose-500/35 bg-rose-950/50 px-4 py-3 text-xs text-rose-200">
+                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-400" />
+                <span className="break-words">{errorMsg}</span>
               </div>
             )}
 
@@ -1182,33 +1202,37 @@ function AuthenticatedWorkspace({
           </div>
         </main>
 
-        <footer className="sticky bottom-0 z-20 border-t border-zinc-800/80 bg-[#0c0c0f]/90 backdrop-blur-md px-4 py-3">
+        <footer className="border-t border-zinc-800/80 bg-[#0c0c0f]/90 px-3 sm:px-4 py-3 backdrop-blur-md">
           <div className="mx-auto max-w-3xl">
             {attachments.length > 0 && (
               <div className="mb-2.5 flex flex-wrap gap-2">
                 {attachments.map((att) => (
                   <div
                     key={att.id}
-                    className="group relative flex items-center gap-2 rounded-xl border border-zinc-800 bg-[#141419] px-2.5 py-1.5 text-xs text-zinc-200"
+                    className="flex items-center gap-2 rounded-xl border border-zinc-800 bg-[#14141a] px-2.5 py-1.5 text-xs text-zinc-200"
                   >
                     {att.previewUrl ? (
                       <img
                         src={att.previewUrl}
                         alt={att.name}
-                        className="h-7 w-7 rounded-md object-cover"
+                        className="h-7 w-7 rounded object-cover"
                       />
                     ) : (
                       <FileCode2 className="h-4 w-4 text-rose-400" />
                     )}
-                    <div className="max-w-[140px]">
-                      <div className="truncate font-medium">{att.name}</div>
-                      <div className="text-[10px] text-zinc-500">{att.sizeLabel}</div>
+                    <div className="min-w-0">
+                      <div className="max-w-[140px] truncate font-medium">
+                        {att.name}
+                      </div>
+                      <div className="text-[10px] text-zinc-500">
+                        {att.sizeLabel}
+                      </div>
                     </div>
                     <button
                       type="button"
                       onClick={() => removeAttachment(att.id)}
+                      className="rounded-lg p-1 text-zinc-400 hover:bg-zinc-800 hover:text-white transition cursor-pointer"
                       aria-label={`Remove ${att.name}`}
-                      className="ml-1 rounded-md p-0.5 text-zinc-400 hover:bg-zinc-800 hover:text-white cursor-pointer"
                     >
                       <X className="h-3.5 w-3.5" />
                     </button>
@@ -1217,12 +1241,11 @@ function AuthenticatedWorkspace({
               </div>
             )}
 
-            <div className="flex items-end gap-2 rounded-2xl border border-zinc-800 bg-[#121217] p-1.5 focus-within:border-rose-700/70 transition">
+            <div className="flex min-w-0 items-end gap-2 rounded-2xl border border-zinc-800 bg-[#121217] p-2 focus-within:border-rose-700/70 transition">
               <input
                 ref={fileInputRef}
                 type="file"
                 multiple
-                accept="image/*,.pdf,.py,.js,.ts,.tsx,.jsx,.html,.css,.json,.md,.txt,.csv"
                 onChange={(e) => {
                   if (e.target.files) processFiles(e.target.files);
                   e.target.value = "";
@@ -1234,8 +1257,9 @@ function AuthenticatedWorkspace({
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
                 disabled={loading || attachments.length >= MAX_ATTACHMENTS}
-                title="Attach images, PDFs, or code files"
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-zinc-400 hover:bg-zinc-800/80 hover:text-rose-300 disabled:opacity-40 transition cursor-pointer"
+                title="Attach files"
+                aria-label="Attach files"
+                className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-zinc-400 hover:bg-zinc-800/80 hover:text-zinc-200 disabled:opacity-40 transition cursor-pointer"
               >
                 <Paperclip className="h-4 w-4" />
               </button>
@@ -1247,20 +1271,18 @@ function AuthenticatedWorkspace({
                 onChange={(e) => setInput(e.target.value)}
                 onKeyDown={handleKeyDown}
                 onPaste={handlePaste}
-                placeholder="Message GZA (Gen-z Agent), paste a screenshot, or drop a file..."
-                disabled={loading}
-                className="max-h-36 flex-1 resize-none bg-transparent py-2 text-sm text-white placeholder-zinc-500 focus:outline-none disabled:opacity-50"
+                placeholder="Message GZA..."
+                className="max-h-36 min-h-[40px] min-w-0 flex-1 resize-none bg-transparent px-1 py-2 text-sm text-white placeholder-zinc-500 focus:outline-none"
               />
 
               <button
                 type="button"
                 onClick={() => handleSend()}
                 disabled={loading || (!input.trim() && attachments.length === 0)}
-                aria-label="Send message"
-                className="flex h-9 items-center gap-1.5 rounded-xl bg-gradient-to-r from-rose-700 to-rose-800 px-4 text-xs font-semibold text-white hover:from-rose-600 hover:to-rose-700 disabled:opacity-35 disabled:pointer-events-none transition cursor-pointer"
+                className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-rose-700 to-rose-800 px-3.5 sm:px-4 text-xs font-semibold text-white hover:from-rose-600 hover:to-rose-700 disabled:opacity-40 disabled:pointer-events-none transition cursor-pointer"
               >
                 <Send className="h-3.5 w-3.5" />
-                <span className="hidden sm:inline">Send</span>
+                <span>Send</span>
               </button>
             </div>
           </div>

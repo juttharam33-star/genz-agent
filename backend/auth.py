@@ -10,9 +10,8 @@ from pwdlib import PasswordHash
 from pydantic import BaseModel, Field
 
 BASE_DIR = Path(__file__).resolve().parent
-DB_PATH = BASE_DIR / "gza_users.db"
-
-JWT_SECRET_KEY = os.getenv("JWT_SECRET_KEY", "dev-only-secret-change-in-prod")
+DB_PATH = Path(os.getenv("AUTH_DB_PATH", "/data/gza_users.db"))
+JWT_SECRET_KEY = os.getenv("JWT_SECRET_KEY", "your_jwt_secret_key_here8933")
 JWT_ALGORITHM = "HS256"
 ACCESS_TOKEN_EXPIRE_DAYS = 7
 
